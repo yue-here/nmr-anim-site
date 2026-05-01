@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>2nd-order Quadrupolar Powder Pattern — Interactive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ================================================================
+     Layout & theme
+     ================================================================ */
+  :root {
+    --bg: #0b0e13;
+    --panel: #131922;
+    --panel-2: #1a212d;
+    --border: #2a3442;
+    --text: #e6edf3;
+    --muted: #8b97a8;
+    --accent: #ffd166;
+    --accent2: #4dd0e1;
+    --b0: #4dd0e1;
+    --xax: #ef5350;
+    --yax: #66bb6a;
+    --zax: #42a5f5;
+    --xp: #ff7043;
+    --yp: #ab47bc;
+    --zp: #ffd54f;
+    --single: #ff5252;
+    --ring: #ffa726;
+    --accum: #64b5f6;
+    --powder: #cfd8dc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px; }
+  body { min-height: 100vh; }
+
+  header {
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.2px; }
+  header .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+  header .note { margin-left: auto; color: var(--muted); font-size: 12px; max-width: 50ch; }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: 1fr;
+    gap: 8px;
+    padding: 8px;
+    height: calc(100vh - 53px);
+    min-height: 600px;
+  }
+  .viz-col { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; min-height: 0; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .panel-title {
+    position: absolute; top: 6px; left: 10px; z-index: 2;
+    color: var(--muted); font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase;
+    pointer-events: none;
+  }
+  #three-host { width: 100%; height: 100%; position: relative; }
+  #three-canvas { display: block; width: 100%; height: 100%; }
+  #spectrum-canvas { display: block; width: 100%; height: 100%; }
+
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+    min-height: 0;
+  }
+  .controls fieldset {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px 10px;
+    margin: 0;
+    background: var(--panel-2);
+  }
+  .controls legend {
+    color: var(--muted); font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;
+    padding: 0 4px;
+  }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .row label { flex: 1; font-size: 12px; color: var(--text); }
+  .row label .v { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .row input[type="range"] { flex: 1.4; min-width: 0; }
+  .row select { background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    padding: 3px 6px; border-radius: 4px; }
+  .checkrow { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 4px; }
+  .checkrow input { accent-color: var(--accent); }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 4px; }
+  .modes label { font-size: 12px; }
+  .btn-row { display: flex; gap: 6px; margin-top: 8px; }
+  button {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 5px 10px; cursor: pointer; font-size: 12px;
+  }
+  button:hover { background: #20293a; }
+  button.primary { background: var(--accent); color: #20180a; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.05); }
+
+  .info {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #cdd6e0;
+  }
+  .info b { color: var(--accent); }
+  .info .mode-title { color: var(--accent2); font-weight: 600; display: block; margin-bottom: 2px; }
+  .disclaimer { color: var(--muted); font-size: 11px; padding: 2px 4px; }
+
+  details { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+  details summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+  details[open] summary { color: var(--text); }
+  .check { display: flex; gap: 8px; align-items: baseline; font-size: 11px; padding: 2px 0; }
+  .check.pass { color: #81c784; }
+  .check.fail { color: #ef5350; }
+  .check .marker { width: 14px; display: inline-block; }
+
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 10;
+    background: rgba(0,0,0,0.85); color: #fff;
+    border: 1px solid #444;
+    padding: 4px 6px; font-size: 11px; border-radius: 4px;
+    transform: translate(8px, 8px); display: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .label3d {
+    position: absolute; pointer-events: none; z-index: 3;
+    color: var(--text); font-size: 12px; font-weight: 600;
+    text-shadow: 0 0 4px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,1);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+  .label3d.b0 { color: var(--b0); }
+  .label3d.xax { color: var(--xax); }
+  .label3d.yax { color: var(--yax); }
+  .label3d.zax { color: var(--zax); }
+  .label3d.xp { color: var(--xp); }
+  .label3d.yp { color: var(--yp); }
+  .label3d.zp { color: var(--zp); }
+
+  /* Narrow screens: stack panels vertically */
+  @media (max-width: 1100px) {
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
+      height: auto;
+    }
+    .viz-col { grid-template-rows: auto auto; }
+    .panel { height: 50vh; min-height: 320px; }
+    .controls { max-height: none; }
+  }
+  @media (max-width: 700px) {
+    header { flex-direction: column; align-items: flex-start; gap: 4px; }
+    header .note { margin-left: 0; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2a3442; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3a4452; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>2nd-order Quadrupolar Powder Pattern</h1>
+  <span class="subtitle">Central transition · half-integer spin · interactive teaching tool</span>
+  <span class="note">Educational visualization using high-field 2<sup>nd</sup>-order
+    perturbation theory for the central transition. Not a substitute for full NMR simulation.</span>
+</header>
+
+<main>
+  <div class="viz-col">
+    <div class="panel">
+      <span class="panel-title">3D · EFG orientations vs. B<sub>0</sub></span>
+      <div id="three-host">
+        <canvas id="three-canvas"></canvas>
+        <div id="labels"></div>
+        <div id="tooltip" class="tooltip"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <span class="panel-title">Spectrum · Δν<sub>CT</sub> (kHz)</span>
+      <canvas id="spectrum-canvas"></canvas>
+    </div>
+  </div>
+
+  <aside class="controls">
+
+    <fieldset>
+      <legend>Mode</legend>
+      <div class="modes" id="mode-group">
+        <label><input type="radio" name="mode" value="single" checked> Single orientation</label>
+        <label><input type="radio" name="mode" value="alphaRing"> α-ring (sweep α)</label>
+        <label><input type="radio" name="mode" value="gammaRing"> γ-ring (sweep γ)</label>
+        <label><input type="radio" name="mode" value="betaSweep"> β-sweep (animate)</label>
+        <label><input type="radio" name="mode" value="powder"> Full powder</label>
+        <label><input type="radio" name="mode" value="accumulate"> Accumulate rings</label>
+      </div>
+      <div class="btn-row">
+        <button id="play-btn" class="primary">▶ Play</button>
+        <button id="reset-btn">Reset</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Physics</legend>
+      <div class="row"><label>C<sub>q</sub> = <span class="v" id="cq-val">3.00</span> MHz</label>
+        <input type="range" id="cq" min="0" max="10" step="0.05" value="3.0"></div>
+      <div class="row"><label>η = <span class="v" id="eta-val">0.40</span></label>
+        <input type="range" id="eta" min="0" max="1" step="0.01" value="0.4"></div>
+      <div class="row"><label>ν<sub>0</sub> = <span class="v" id="nu0-val">100</span> MHz</label>
+        <input type="range" id="nu0" min="20" max="300" step="1" value="100"></div>
+      <div class="row"><label>Spin I</label>
+        <select id="spinI">
+          <option value="1.5" selected>3/2</option>
+          <option value="2.5">5/2</option>
+          <option value="3.5">7/2</option>
+          <option value="4.5">9/2</option>
+        </select></div>
+      <div class="row"><label>Broadening = <span class="v" id="lb-val">3.0</span> kHz (FWHM)</label>
+        <input type="range" id="lb" min="0.1" max="50" step="0.1" value="3.0"></div>
+      <div class="row"><label>Powder quality</label>
+        <select id="quality">
+          <option value="0">Low (800)</option>
+          <option value="1" selected>Medium (3200)</option>
+          <option value="2">High (7200)</option>
+          <option value="3">Ultra (16200)</option>
+        </select></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Euler angles (ZYZ)</legend>
+      <div class="row"><label>α = <span class="v" id="alpha-val">0</span>°</label>
+        <input type="range" id="alpha" min="0" max="360" step="1" value="0"></div>
+      <div class="row"><label>β = <span class="v" id="beta-val">45</span>°</label>
+        <input type="range" id="beta" min="0" max="180" step="1" value="45"></div>
+      <div class="row"><label>γ = <span class="v" id="gamma-val">30</span>°</label>
+        <input type="range" id="gamma" min="0" max="360" step="1" value="30"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Display</legend>
+      <label class="checkrow"><input type="checkbox" id="showPowder" checked> Show full powder pattern</label>
+      <label class="checkrow"><input type="checkbox" id="showSelected" checked> Show selected orientation</label>
+      <label class="checkrow"><input type="checkbox" id="showRing" checked> Show ring contribution</label>
+      <label class="checkrow"><input type="checkbox" id="reverseAxis" checked> Reverse NMR x-axis</label>
+      <label class="checkrow"><input type="checkbox" id="colorByFreq"> Color orientations by frequency</label>
+      <label class="checkrow"><input type="checkbox" id="showGlyph" checked> Show EFG ellipsoid glyph</label>
+    </fieldset>
+
+    <div class="info" id="info"></div>
+
+    <details>
+      <summary>Validation checks (sanity)</summary>
+      <div id="validation"></div>
+    </details>
+
+    <p class="disclaimer">Sign convention: Δν<sub>CT</sub> = E<sub>−1/2</sub> − E<sub>+1/2</sub>. Euler ZYZ:
+      R = R<sub>z</sub>(α)·R<sub>y</sub>(β)·R<sub>z</sub>(γ); columns of R are the EFG axes X<sub>p</sub>, Y<sub>p</sub>, Z<sub>p</sub> in the lab frame.</p>
+  </aside>
+</main>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.1/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.1/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ================================================================
+   1. Constants & state
+   ================================================================ */
+
+const SPECTRUM_BINS = 1024;
+
+const QUALITY_LEVELS = [
+  { nBeta: 20, nGamma: 40 },
+  { nBeta: 40, nGamma: 80 },
+  { nBeta: 60, nGamma: 120 },
+  { nBeta: 90, nGamma: 180 },
+];
+
+const DEFAULTS = {
+  Cq: 3.0, eta: 0.4, nu0: 100.0,
+  spinI: 1.5,
+  broadening: 3.0,   // kHz FWHM
+  quality: 1,
+  alpha: 0, beta: 45, gamma: 30,    // degrees
+  reverseAxis: true,
+  showPowder: true, showSelected: true, showRing: true,
+  colorByFreq: false, showGlyph: true,
+  mode: 'single', playing: false,
+};
+
+const state = {
+  ...DEFAULTS,
+  // dirty flags
+  dirtyPowder: true,
+  dirtySingle: true,
+  dirtyRing: true,
+  dirtyGlyph: true,
+  dirtySpectrum: true,
+  // computed data
+  powderOrientations: null,
+  powderFreqs: null,
+  spectrumXmin: -50e3, spectrumXmax: 5e3,
+  spectrumFull: null,
+  spectrumRing: null,
+  spectrumAccum: null,
+  spectrumAccumRaw: null,    // pre-broadening histogram for accumulator
+  singleFreqHz: 0,
+  ringFreqs: null,           // Float32Array of frequencies for the current ring
+  ringBetaPoints: null,      // for 3D drawing of ring
+  ringGammaPoints: null,
+  accumStep: 0,
+  accumNSteps: 0,
+};
+
+/* ================================================================
+   2. Complex matrix utilities
+   Matrices stored as Float64Array of length 2·N², interleaved
+   real/imag: index (i,j) is at offset 2·(i·N + j).
+   ================================================================ */
+
+function cmZeros(N) { return new Float64Array(2 * N * N); }
+
+function cmIdentity(N) {
+  const M = cmZeros(N);
+  for (let i = 0; i < N; i++) M[2 * (i * N + i)] = 1;
+  return M;
+}
+
+function cmAddInPlace(out, A) {
+  for (let i = 0; i < out.length; i++) out[i] += A[i];
+}
+
+// out += alpha * A (alpha real)
+function cmAddScaledInPlace(out, alpha, A) {
+  for (let i = 0; i < out.length; i++) out[i] += alpha * A[i];
+}
+
+// Returns A · B, NxN matrices
+function cmMul(A, B, N) {
+  const out = new Float64Array(2 * N * N);
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      let sR = 0, sI = 0;
+      for (let k = 0; k < N; k++) {
+        const aR = A[2 * (i * N + k)], aI = A[2 * (i * N + k) + 1];
+        const bR = B[2 * (k * N + j)], bI = B[2 * (k * N + j) + 1];
+        sR += aR * bR - aI * bI;
+        sI += aR * bI + aI * bR;
+      }
+      out[2 * (i * N + j)]     = sR;
+      out[2 * (i * N + j) + 1] = sI;
+    }
+  }
+  return out;
+}
+
+/* ================================================================
+   3. Spin matrices (cached per I)
+   Basis ordered m_k = I − k for k = 0,1,…,2I; dim N = 2I+1.
+   ================================================================ */
+
+const spinMatrixCache = new Map();
+
+function buildSpinMatrices(I) {
+  if (spinMatrixCache.has(I)) return spinMatrixCache.get(I);
+
+  const N = Math.round(2 * I + 1);
+  const Iz = cmZeros(N);
+  for (let k = 0; k < N; k++) {
+    const m = I - k;
+    Iz[2 * (k * N + k)] = m;
+  }
+
+  // I+ |m⟩ = √(I(I+1) − m(m+1)) |m+1⟩
+  // In our basis with index k = I − m, |m+1⟩ → index (k − 1).
+  // So (I+)_{k−1, k} = √(I(I+1) − m_k(m_k+1)).
+  const Iplus = cmZeros(N);
+  for (let k = 1; k < N; k++) {
+    const m = I - k;
+    const v = Math.sqrt(I * (I + 1) - m * (m + 1));
+    Iplus[2 * ((k - 1) * N + k)] = v;
+  }
+
+  // I− = (I+)†; entries here are real, so I− is just the transpose.
+  const Iminus = cmZeros(N);
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const src = 2 * (j * N + i);
+      const dst = 2 * (i * N + j);
+      Iminus[dst]     = Iplus[src];
+      Iminus[dst + 1] = -Iplus[src + 1];
+    }
+  }
+
+  // Ix = (I+ + I−) / 2  (real, symmetric)
+  const Ix = cmZeros(N);
+  cmAddScaledInPlace(Ix, 0.5, Iplus);
+  cmAddScaledInPlace(Ix, 0.5, Iminus);
+
+  // Iy = (I+ − I−) / (2i) — purely imaginary, antisymmetric.
+  // Derivation: x/(2i) = −i·x/2; if x = a + bi then = b/2 − (a/2)i.
+  // Since I+ and I− are real (b = 0), Iy is purely imaginary with
+  // Iy_im = −(I+_re − I−_re)/2.
+  const Iy = cmZeros(N);
+  for (let i = 0; i < 2 * N * N; i += 2) {
+    const dRe = Iplus[i] - Iminus[i];
+    const dIm = Iplus[i + 1] - Iminus[i + 1];
+    Iy[i]     = dIm / 2;
+    Iy[i + 1] = -dRe / 2;
+  }
+
+  const Ident = cmIdentity(N);
+  const obj = { I, N, Iz, Iplus, Iminus, Ix, Iy, Ident };
+  spinMatrixCache.set(I, obj);
+  return obj;
+}
+
+/* ================================================================
+   4. Rotations — Euler ZYZ convention
+   R = Rz(α) · Ry(β) · Rz(γ)
+   Returns 3×3 row-major real matrix as nested array.
+   COLUMNS of R are the EFG principal axes (Xp, Yp, Zp) expressed in
+   lab coordinates. We use this convention everywhere — both in the
+   Hamiltonian construction and for placing the EFG glyph in 3D.
+   Angles are in radians.
+   ================================================================ */
+
+function eulerZYZ(alpha, beta, gamma) {
+  const ca = Math.cos(alpha), sa = Math.sin(alpha);
+  const cb = Math.cos(beta),  sb = Math.sin(beta);
+  const cg = Math.cos(gamma), sg = Math.sin(gamma);
+  return [
+    [ca*cb*cg - sa*sg, -ca*cb*sg - sa*cg, ca*sb],
+    [sa*cb*cg + ca*sg, -sa*cb*sg + ca*cg, sa*sb],
+    [-sb*cg,            sb*sg,             cb],
+  ];
+}
+
+/* ================================================================
+   5. Quadrupolar Hamiltonian in the lab frame
+   H_Q = Cq / [4·I·(2I−1)] · [3·I_Zp² − I(I+1)·𝟙 + η·(I_Xp² − I_Yp²)]
+   I_Xp, I_Yp, I_Zp are linear combinations of Ix, Iy, Iz with
+   coefficients given by the columns of R.
+   Cq is in Hz. Output is a Hermitian complex matrix in Hz.
+   ================================================================ */
+
+function quadrupolarHamiltonian(Iobj, CqHz, eta, R) {
+  const { N, Ix, Iy, Iz, Ident, I } = Iobj;
+
+  function buildIaxis(col) {
+    const v = cmZeros(N);
+    cmAddScaledInPlace(v, col[0], Ix);
+    cmAddScaledInPlace(v, col[1], Iy);
+    cmAddScaledInPlace(v, col[2], Iz);
+    return v;
+  }
+  // Columns of R are the EFG principal axes in the lab frame.
+  const I_Xp = buildIaxis([R[0][0], R[1][0], R[2][0]]);
+  const I_Yp = buildIaxis([R[0][1], R[1][1], R[2][1]]);
+  const I_Zp = buildIaxis([R[0][2], R[1][2], R[2][2]]);
+
+  const I_Xp2 = cmMul(I_Xp, I_Xp, N);
+  const I_Yp2 = cmMul(I_Yp, I_Yp, N);
+  const I_Zp2 = cmMul(I_Zp, I_Zp, N);
+
+  const T = cmZeros(N);
+  cmAddScaledInPlace(T, 3.0,         I_Zp2);
+  cmAddScaledInPlace(T, -I*(I + 1),  Ident);
+  cmAddScaledInPlace(T,  eta,        I_Xp2);
+  cmAddScaledInPlace(T, -eta,        I_Yp2);
+
+  const K = CqHz / (4 * I * (2 * I - 1));
+  const H = new Float64Array(2 * N * N);
+  for (let i = 0; i < T.length; i++) H[i] = K * T[i];
+  return H;
+}
+
+/* ================================================================
+   6. Central-transition shift via 2nd-order perturbation theory
+   H0 = −ν0·Iz is diagonal in the |m⟩ basis with E_m^(0) = −ν0·m.
+   Therefore unperturbed eigenvectors are basis vectors and:
+     E_m^(1) = ⟨m|H_Q|m⟩
+     E_m^(2) = Σ_{n≠m} |⟨n|H_Q|m⟩|² / (E_m^(0) − E_n^(0))
+   For the central transition we evaluate at m = ±1/2 and return
+       Δν_CT = (E_{−1/2}^(1) + E_{−1/2}^(2)) − (E_{+1/2}^(1) + E_{+1/2}^(2))
+   in Hz.  (Sign convention: low-m minus high-m.)
+   For half-integer spin the first-order pieces cancel — verified by
+   the validation panel.
+   ================================================================ */
+
+function centralTransitionShiftHz(Iobj, CqHz, eta, nu0Hz, R) {
+  const { N, I } = Iobj;
+  const H = quadrupolarHamiltonian(Iobj, CqHz, eta, R);
+
+  const kPlus  = Math.round(I - 0.5);   // index of |m=+1/2⟩
+  const kMinus = Math.round(I + 0.5);   // index of |m=−1/2⟩
+
+  function E1(k) { return H[2 * (k * N + k)]; }
+  function E2(k) {
+    const mk = I - k;
+    let sum = 0;
+    for (let n = 0; n < N; n++) {
+      if (n === k) continue;
+      const mn = I - n;
+      const re = H[2 * (k * N + n)];
+      const im = H[2 * (k * N + n) + 1];
+      const mag2 = re * re + im * im;
+      const denom = -nu0Hz * (mk - mn);
+      sum += mag2 / denom;
+    }
+    return sum;
+  }
+
+  const Eplus  = E1(kPlus)  + E2(kPlus);
+  const Eminus = E1(kMinus) + E2(kMinus);
+  return Eminus - Eplus;
+}
+
+/* ================================================================
+   7. Powder sampling and spectrum computation
+   - u = cos(β) sampled uniformly in [−1, 1]   (stratified midpoints)
+   - γ sampled uniformly in [0, 2π)            (stratified midpoints)
+   - α is fixed to 0 for the frequency calculation: rotations around
+     B0 (lab z) are frequency-degenerate by cylindrical symmetry.
+     Equal weights per orientation since u was sampled uniformly.
+   ================================================================ */
+
+function generatePowderOrientations(nBeta, nGamma) {
+  const N = nBeta * nGamma;
+  const beta  = new Float32Array(N);
+  const gamma = new Float32Array(N);
+  let k = 0;
+  for (let i = 0; i < nBeta; i++) {
+    const u = (2 * i + 1) / nBeta - 1;        // midpoint in (−1, 1)
+    const b = Math.acos(u);
+    for (let j = 0; j < nGamma; j++) {
+      const g = (2 * Math.PI * (j + 0.5)) / nGamma;
+      beta[k]  = b;
+      gamma[k] = g;
+      k++;
+    }
+  }
+  return { beta, gamma, count: N, nBeta, nGamma };
+}
+
+function computeFreqsForOrientations(Iobj, CqHz, eta, nu0Hz, betaArr, gammaArr) {
+  const N = betaArr.length;
+  const out = new Float32Array(N);
+  let fmin = Infinity, fmax = -Infinity;
+  for (let i = 0; i < N; i++) {
+    const R = eulerZYZ(0, betaArr[i], gammaArr[i]);
+    const f = centralTransitionShiftHz(Iobj, CqHz, eta, nu0Hz, R);
+    out[i] = f;
+    if (f < fmin) fmin = f;
+    if (f > fmax) fmax = f;
+  }
+  return { freqs: out, fmin, fmax };
+}
+
+// Build a histogram of frequencies onto a fixed [xmin, xmax] axis.
+function histogramFreqs(freqs, xmin, xmax, nbins) {
+  const hist = new Float32Array(nbins);
+  const dx = (xmax - xmin) / nbins;
+  for (let i = 0; i < freqs.length; i++) {
+    const idx = Math.floor((freqs[i] - xmin) / dx);
+    if (idx >= 0 && idx < nbins) hist[idx] += 1;
+  }
+  return hist;
+}
+
+// Convolve a histogram with a unit-area Gaussian kernel of FWHM
+// (in Hz). Internally σ = FWHM / (2√(2 ln 2)) ≈ FWHM / 2.3548.
+// Truncated at ±4σ. Returns a new array; does NOT normalize peak —
+// the caller decides.
+function gaussianBroaden(hist, dx, fwhmHz) {
+  const sigmaHz = fwhmHz / 2.3548200450309493;
+  const sigmaBins = Math.max(0.5, sigmaHz / dx);
+  const half = Math.max(1, Math.ceil(4 * sigmaBins));
+  const ker = new Float32Array(2 * half + 1);
+  let kS = 0;
+  for (let k = -half; k <= half; k++) {
+    const v = Math.exp(-0.5 * (k / sigmaBins) ** 2);
+    ker[k + half] = v;
+    kS += v;
+  }
+  for (let k = 0; k < ker.length; k++) ker[k] /= kS;
+
+  const out = new Float32Array(hist.length);
+  for (let i = 0; i < hist.length; i++) {
+    const v = hist[i];
+    if (v === 0) continue;
+    for (let k = -half; k <= half; k++) {
+      const j = i + k;
+      if (j < 0 || j >= hist.length) continue;
+      out[j] += v * ker[k + half];
+    }
+  }
+  return out;
+}
+
+function normalizePeak(arr) {
+  let mx = 0;
+  for (let i = 0; i < arr.length; i++) if (arr[i] > mx) mx = arr[i];
+  if (mx > 0) for (let i = 0; i < arr.length; i++) arr[i] /= mx;
+  return mx;
+}
+
+// Recompute the full powder pattern. Sets state.powderOrientations,
+// state.powderFreqs, state.spectrumXmin/Xmax, state.spectrumFull.
+function recomputePowder() {
+  const ql = QUALITY_LEVELS[state.quality];
+  if (!state.powderOrientations
+      || state.powderOrientations.nBeta  !== ql.nBeta
+      || state.powderOrientations.nGamma !== ql.nGamma) {
+    state.powderOrientations = generatePowderOrientations(ql.nBeta, ql.nGamma);
+  }
+  const Iobj = buildSpinMatrices(state.spinI);
+  const orient = state.powderOrientations;
+  const { freqs, fmin, fmax } = computeFreqsForOrientations(
+    Iobj, state.Cq * 1e6, state.eta, state.nu0 * 1e6, orient.beta, orient.gamma
+  );
+  state.powderFreqs = freqs;
+
+  // Set spectrum x-range with 10% pad and at least ±5 kHz so very
+  // narrow patterns still draw cleanly.
+  const span = Math.max(fmax - fmin, 10e3);
+  const pad = 0.1 * span;
+  state.spectrumXmin = fmin - pad;
+  state.spectrumXmax = fmax + pad;
+
+  const hist = histogramFreqs(freqs, state.spectrumXmin, state.spectrumXmax, SPECTRUM_BINS);
+  const dx = (state.spectrumXmax - state.spectrumXmin) / SPECTRUM_BINS;
+  const broad = gaussianBroaden(hist, dx, state.broadening * 1e3);
+  normalizePeak(broad);
+  state.spectrumFull = broad;
+
+  // After a powder recompute the accumulator must restart and the
+  // ring/single overlays use the new axis.
+  resetAccumulator();
+  state.dirtyRing = true;
+  state.dirtySingle = true;
+}
+
+function resetAccumulator() {
+  state.accumStep = 0;
+  state.accumNSteps = state.powderOrientations ? state.powderOrientations.nBeta : 0;
+  state.spectrumAccum = null;
+  state.spectrumAccumRaw = null;
+}
+
+// Compute the single-orientation Δν using the current Euler sliders.
+function recomputeSingle() {
+  const Iobj = buildSpinMatrices(state.spinI);
+  const R = eulerZYZ(d2r(state.alpha), d2r(state.beta), d2r(state.gamma));
+  state.singleFreqHz = centralTransitionShiftHz(
+    Iobj, state.Cq * 1e6, state.eta, state.nu0 * 1e6, R
+  );
+}
+
+// Compute the ring contribution.
+//   alphaRing : sweep α, fixed β/γ → in physics, all freqs identical
+//   gammaRing : sweep γ, fixed α/β → spread of freqs (depends on η)
+//   betaSweep : single line that animates; ring overlay is hidden
+function recomputeRing() {
+  const Iobj = buildSpinMatrices(state.spinI);
+  const N = 180;
+  state.ringBetaPoints  = new Float32Array(N);
+  state.ringGammaPoints = new Float32Array(N);
+
+  let freqs;
+  if (state.mode === 'alphaRing') {
+    // The frequency is α-independent, so we still compute one and
+    // duplicate it. The ring's geometric depiction varies with α.
+    const R = eulerZYZ(0, d2r(state.beta), d2r(state.gamma));
+    const f = centralTransitionShiftHz(
+      Iobj, state.Cq * 1e6, state.eta, state.nu0 * 1e6, R);
+    freqs = new Float32Array(N).fill(f);
+    for (let i = 0; i < N; i++) {
+      state.ringBetaPoints[i]  = d2r(state.beta);
+      state.ringGammaPoints[i] = d2r(state.gamma);
+    }
+  } else if (state.mode === 'gammaRing') {
+    freqs = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const g = 2 * Math.PI * i / N;
+      const R = eulerZYZ(0, d2r(state.beta), g);
+      freqs[i] = centralTransitionShiftHz(
+        Iobj, state.Cq * 1e6, state.eta, state.nu0 * 1e6, R);
+      state.ringBetaPoints[i]  = d2r(state.beta);
+      state.ringGammaPoints[i] = g;
+    }
+  } else {
+    state.ringFreqs = null;
+    state.spectrumRing = null;
+    return;
+  }
+
+  state.ringFreqs = freqs;
+
+  // Broaden into the spectrum's current axis.
+  const hist = histogramFreqs(freqs, state.spectrumXmin, state.spectrumXmax, SPECTRUM_BINS);
+  const dx = (state.spectrumXmax - state.spectrumXmin) / SPECTRUM_BINS;
+  const broad = gaussianBroaden(hist, dx, state.broadening * 1e3);
+  normalizePeak(broad);
+  state.spectrumRing = broad;
+}
+
+// Accumulator: each step adds one β-slice (a γ-ring at fixed β) to a
+// growing histogram, producing a visibly emerging powder pattern.
+function accumulateOneStep() {
+  if (!state.powderOrientations || !state.powderFreqs) return false;
+  if (state.accumStep >= state.accumNSteps) return false;
+
+  const orient = state.powderOrientations;
+  const i = state.accumStep;
+  const start = i * orient.nGamma;
+  const slice = state.powderFreqs.subarray(start, start + orient.nGamma);
+
+  if (!state.spectrumAccumRaw) {
+    state.spectrumAccumRaw = new Float32Array(SPECTRUM_BINS);
+  }
+  // Accumulate into the raw histogram, then re-broaden.
+  const dx = (state.spectrumXmax - state.spectrumXmin) / SPECTRUM_BINS;
+  for (let k = 0; k < slice.length; k++) {
+    const idx = Math.floor((slice[k] - state.spectrumXmin) / dx);
+    if (idx >= 0 && idx < SPECTRUM_BINS) state.spectrumAccumRaw[idx] += 1;
+  }
+  const broad = gaussianBroaden(state.spectrumAccumRaw, dx, state.broadening * 1e3);
+  normalizePeak(broad);
+  state.spectrumAccum = broad;
+
+  state.accumStep++;
+  return true;
+}
+
+/* ================================================================
+   8. Spectrum drawing (Canvas 2D)
+   ================================================================ */
+
+const specCanvas = document.getElementById('spectrum-canvas');
+const specCtx    = specCanvas.getContext('2d');
+
+function resizeSpectrum() {
+  const rect = specCanvas.getBoundingClientRect();
+  const dpr  = window.devicePixelRatio || 1;
+  specCanvas.width  = Math.max(1, Math.floor(rect.width  * dpr));
+  specCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.dirtySpectrum = true;
+}
+
+function niceStep(rawStep) {
+  const exp = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const f = rawStep / exp;
+  let nice;
+  if (f < 1.5)      nice = 1;
+  else if (f < 3.5) nice = 2;
+  else if (f < 7.5) nice = 5;
+  else              nice = 10;
+  return nice * exp;
+}
+
+function drawSpectrum() {
+  const rect = specCanvas.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  specCtx.clearRect(0, 0, w, h);
+
+  // Background
+  specCtx.fillStyle = '#0d1117';
+  specCtx.fillRect(0, 0, w, h);
+
+  if (!state.spectrumFull) return;
+
+  const ml = 50, mr = 16, mt = 28, mb = 36;
+  const plotW = Math.max(40, w - ml - mr);
+  const plotH = Math.max(40, h - mt - mb);
+  const xminK = state.spectrumXmin / 1000;
+  const xmaxK = state.spectrumXmax / 1000;
+  const reverse = state.reverseAxis;
+
+  function xToPx(fHz) {
+    const fk = fHz / 1000;
+    let t = (fk - xminK) / (xmaxK - xminK);
+    if (reverse) t = 1 - t;
+    return ml + t * plotW;
+  }
+  function yToPx(v) { return mt + (1 - v) * plotH; }
+
+  // Plot frame
+  specCtx.strokeStyle = '#2a3442';
+  specCtx.lineWidth = 1;
+  specCtx.strokeRect(ml, mt, plotW, plotH);
+
+  // X ticks
+  specCtx.fillStyle = '#8b97a8';
+  specCtx.font = '11px ui-sans-serif, system-ui';
+  specCtx.textAlign = 'center';
+  specCtx.textBaseline = 'top';
+  const range = xmaxK - xminK;
+  const tickStep = niceStep(range / 7);
+  const startTick = Math.ceil(xminK / tickStep) * tickStep;
+  for (let t = startTick; t <= xmaxK + 1e-9; t += tickStep) {
+    const x = xToPx(t * 1000);
+    specCtx.strokeStyle = '#23303f';
+    specCtx.beginPath();
+    specCtx.moveTo(x, mt); specCtx.lineTo(x, mt + plotH);
+    specCtx.stroke();
+    specCtx.strokeStyle = '#3a4452';
+    specCtx.beginPath();
+    specCtx.moveTo(x, mt + plotH); specCtx.lineTo(x, mt + plotH + 4);
+    specCtx.stroke();
+    specCtx.fillStyle = '#8b97a8';
+    specCtx.fillText(t.toFixed(Math.max(0, -Math.floor(Math.log10(tickStep)))), x, mt + plotH + 6);
+  }
+  // X axis label
+  specCtx.fillStyle = '#cfd8dc';
+  specCtx.fillText(
+    'Δν / kHz' + (reverse ? '   (NMR convention: high freq →← low freq)' : '   (low freq → high freq)'),
+    ml + plotW / 2, mt + plotH + 20
+  );
+  // Y axis label
+  specCtx.save();
+  specCtx.translate(14, mt + plotH / 2);
+  specCtx.rotate(-Math.PI / 2);
+  specCtx.fillStyle = '#cfd8dc';
+  specCtx.textAlign = 'center';
+  specCtx.fillText('intensity (norm.)', 0, 0);
+  specCtx.restore();
+
+  // Helper: draw a filled line trace
+  function drawTrace(spec, fillStyle, strokeStyle, lineW) {
+    if (!spec) return;
+    const dx = (state.spectrumXmax - state.spectrumXmin) / SPECTRUM_BINS;
+    if (fillStyle) {
+      specCtx.fillStyle = fillStyle;
+      specCtx.beginPath();
+      specCtx.moveTo(xToPx(state.spectrumXmin), mt + plotH);
+      for (let i = 0; i < SPECTRUM_BINS; i++) {
+        const fHz = state.spectrumXmin + (i + 0.5) * dx;
+        specCtx.lineTo(xToPx(fHz), yToPx(spec[i]));
+      }
+      specCtx.lineTo(xToPx(state.spectrumXmax), mt + plotH);
+      specCtx.closePath();
+      specCtx.fill();
+    }
+    if (strokeStyle) {
+      specCtx.strokeStyle = strokeStyle;
+      specCtx.lineWidth = lineW;
+      specCtx.beginPath();
+      for (let i = 0; i < SPECTRUM_BINS; i++) {
+        const fHz = state.spectrumXmin + (i + 0.5) * dx;
+        const px = xToPx(fHz), py = yToPx(spec[i]);
+        if (i === 0) specCtx.moveTo(px, py);
+        else specCtx.lineTo(px, py);
+      }
+      specCtx.stroke();
+    }
+  }
+
+  // 1) Full powder (back layer)
+  if (state.showPowder) {
+    drawTrace(state.spectrumFull, 'rgba(207, 216, 220, 0.18)', '#cfd8dc', 1.5);
+  }
+  // 2) Accumulator overlay (visible during accumulate / β-sweep)
+  if ((state.mode === 'accumulate' || state.mode === 'betaSweep') && state.spectrumAccum) {
+    drawTrace(state.spectrumAccum, 'rgba(100, 181, 246, 0.30)', '#64b5f6', 1.5);
+  }
+  // 3) Ring overlay
+  if (state.showRing && state.spectrumRing &&
+      (state.mode === 'alphaRing' || state.mode === 'gammaRing')) {
+    drawTrace(state.spectrumRing, 'rgba(255, 167, 38, 0.30)', '#ffa726', 1.5);
+  }
+  // 4) Single-orientation marker
+  if (state.showSelected) {
+    const px = xToPx(state.singleFreqHz);
+    if (px >= ml - 1 && px <= ml + plotW + 1) {
+      specCtx.strokeStyle = '#ff5252';
+      specCtx.lineWidth = 1.5;
+      specCtx.beginPath();
+      specCtx.moveTo(px, mt); specCtx.lineTo(px, mt + plotH);
+      specCtx.stroke();
+      specCtx.fillStyle = '#ff5252';
+      specCtx.textAlign = (px > ml + plotW * 0.7) ? 'right' : 'left';
+      specCtx.textBaseline = 'top';
+      specCtx.fillText(`${(state.singleFreqHz / 1000).toFixed(2)} kHz`,
+                       px + (px > ml + plotW * 0.7 ? -4 : 4), mt + 2);
+    }
+  }
+
+  // Hover readout
+  if (specHover.x !== null) {
+    const px = specHover.x;
+    if (px >= ml && px <= ml + plotW) {
+      specCtx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      specCtx.beginPath();
+      specCtx.moveTo(px, mt); specCtx.lineTo(px, mt + plotH);
+      specCtx.stroke();
+
+      let t = (px - ml) / plotW; if (reverse) t = 1 - t;
+      const fHz = state.spectrumXmin + t * (state.spectrumXmax - state.spectrumXmin);
+      specCtx.fillStyle = '#cfd8dc';
+      specCtx.textAlign = 'left';
+      specCtx.textBaseline = 'top';
+      specCtx.fillText(`${(fHz / 1000).toFixed(2)} kHz`, ml + 6, mt + 4);
+    }
+  }
+}
+
+const specHover = { x: null };
+specCanvas.addEventListener('mousemove', (e) => {
+  const rect = specCanvas.getBoundingClientRect();
+  specHover.x = e.clientX - rect.left;
+  state.dirtySpectrum = true;
+});
+specCanvas.addEventListener('mouseleave', () => {
+  specHover.x = null;
+  state.dirtySpectrum = true;
+});
+
+/* ================================================================
+   9. Three.js scene
+   ================================================================ */
+
+const threeHost   = document.getElementById('three-host');
+const threeCanvas = document.getElementById('three-canvas');
+const labelsRoot  = document.getElementById('labels');
+const tooltipEl   = document.getElementById('tooltip');
+
+const scene  = new THREE.Scene();
+scene.background = new THREE.Color('#0b0e13');
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+camera.up.set(0, 0, 1);
+camera.position.set(2.6, -2.6, 2.0);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio || 1);
+
+const controls = new OrbitControls(camera, threeCanvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const dl = new THREE.DirectionalLight(0xffffff, 0.6);
+dl.position.set(3, 4, 5); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.25);
+dl2.position.set(-3, -4, 2); scene.add(dl2);
+
+// ---- helper: arrow built from a thin cylinder + cone ----
+function makeArrow(dir, length, color, radius = 0.012, headLen = 0.10, headRadius = 0.035) {
+  const grp = new THREE.Group();
+  const shaftLen = length - headLen;
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, shaftLen, 16),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.7 })
+  );
+  shaft.position.y = shaftLen / 2;
+  grp.add(shaft);
+  const head = new THREE.Mesh(
+    new THREE.ConeGeometry(headRadius, headLen, 20),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.6 })
+  );
+  head.position.y = shaftLen + headLen / 2;
+  grp.add(head);
+  // Default cylinder/cone are along +Y; rotate to point along `dir`.
+  const target = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize();
+  grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), target);
+  return grp;
+}
+
+// Lab axes (short)
+scene.add(makeArrow([1, 0, 0], 0.7, 0xef5350));
+scene.add(makeArrow([0, 1, 0], 0.7, 0x66bb6a));
+scene.add(makeArrow([0, 0, 1], 0.7, 0x42a5f5));
+
+// B0 (long, glowing cyan)
+const b0Arrow = makeArrow([0, 0, 1], 1.6, 0x4dd0e1, 0.018, 0.16, 0.05);
+scene.add(b0Arrow);
+
+// Transparent orientation sphere
+const sphere = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 48, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0x4488aa, transparent: true, opacity: 0.06,
+    side: THREE.DoubleSide
+  })
+);
+scene.add(sphere);
+const sphereWire = new THREE.Mesh(
+  new THREE.SphereGeometry(1.001, 18, 12),
+  new THREE.MeshBasicMaterial({ color: 0x33445a, wireframe: true, transparent: true, opacity: 0.25 })
+);
+scene.add(sphereWire);
+
+// EFG ellipsoid glyph (low-poly translucent)
+const glyph = new THREE.Mesh(
+  new THREE.SphereGeometry(0.45, 28, 20),
+  new THREE.MeshStandardMaterial({
+    color: 0xffd54f, transparent: true, opacity: 0.30,
+    roughness: 0.3, metalness: 0.0
+  })
+);
+scene.add(glyph);
+
+// EFG triad: three thin arrows along Xp, Yp, Zp
+const triadXp = makeArrow([1, 0, 0], 0.9, 0xff7043, 0.014, 0.10, 0.04);
+const triadYp = makeArrow([1, 0, 0], 0.9, 0xab47bc, 0.014, 0.10, 0.04);
+const triadZp = makeArrow([1, 0, 0], 1.05, 0xffd54f, 0.018, 0.13, 0.05);
+scene.add(triadXp); scene.add(triadYp); scene.add(triadZp);
+
+// Selected-orientation marker (sphere where Zp meets the unit sphere)
+const selectedMarker = new THREE.Mesh(
+  new THREE.SphereGeometry(0.045, 16, 12),
+  new THREE.MeshBasicMaterial({ color: 0xff5252 })
+);
+scene.add(selectedMarker);
+
+// Powder cloud — a Points object whose positions/colors we update.
+const POWDER_COLOR_FLAT = new THREE.Color('#7e8ea0');
+const powderGeom = new THREE.BufferGeometry();
+const powderMat = new THREE.PointsMaterial({
+  size: 0.025, vertexColors: true,
+  sizeAttenuation: true, transparent: true, opacity: 0.95,
+});
+const powderPoints = new THREE.Points(powderGeom, powderMat);
+scene.add(powderPoints);
+
+// Ring line (LineLoop)
+const ringGeom = new THREE.BufferGeometry();
+const ringMat  = new THREE.LineBasicMaterial({ color: 0xffa726, linewidth: 2, transparent: true, opacity: 0.95 });
+const ringLine = new THREE.LineLoop(ringGeom, ringMat);
+scene.add(ringLine);
+
+// Highlighted current step in accumulate/β-sweep mode
+const stepRingGeom = new THREE.BufferGeometry();
+const stepRingMat  = new THREE.LineBasicMaterial({ color: 0x64b5f6, transparent: true, opacity: 0.85 });
+const stepRingLine = new THREE.LineLoop(stepRingGeom, stepRingMat);
+scene.add(stepRingLine);
+
+/* ---- Labels (HTML, projected each frame) ---- */
+function makeLabel(text, klass) {
+  const d = document.createElement('div');
+  d.className = 'label3d ' + klass;
+  d.textContent = text;
+  labelsRoot.appendChild(d);
+  return d;
+}
+const triadXpEnd = new THREE.Vector3();
+const triadYpEnd = new THREE.Vector3();
+const triadZpEnd = new THREE.Vector3();
+const labels = [
+  { el: makeLabel('B₀', 'b0'),  pos: new THREE.Vector3(0, 0, 1.75) },
+  { el: makeLabel('x', 'xax'),  pos: new THREE.Vector3(0.82, 0, 0) },
+  { el: makeLabel('y', 'yax'),  pos: new THREE.Vector3(0, 0.82, 0) },
+  { el: makeLabel('z', 'zax'),  pos: new THREE.Vector3(0, 0, 0.82) },
+  { el: makeLabel('Xp', 'xp'),  posFn: () => triadXpEnd },
+  { el: makeLabel('Yp', 'yp'),  posFn: () => triadYpEnd },
+  { el: makeLabel('Zp', 'zp'),  posFn: () => triadZpEnd },
+];
+
+function updateLabels() {
+  const rect = renderer.domElement.getBoundingClientRect();
+  for (const l of labels) {
+    const v = l.posFn ? l.posFn() : l.pos;
+    const p = v.clone().project(camera);
+    if (p.z < -1 || p.z > 1) { l.el.style.display = 'none'; continue; }
+    const x = (p.x * 0.5 + 0.5) * rect.width;
+    const y = (-p.y * 0.5 + 0.5) * rect.height;
+    l.el.style.display = '';
+    l.el.style.left = x + 'px';
+    l.el.style.top  = y + 'px';
+  }
+}
+
+/* ================================================================
+   10. 3D updates
+   ================================================================ */
+
+function d2r(d) { return d * Math.PI / 180; }
+function r2d(r) { return r * 180 / Math.PI; }
+
+function rotMatrix4FromEulerZYZ(alpha, beta, gamma) {
+  const R = eulerZYZ(alpha, beta, gamma);
+  const M = new THREE.Matrix4();
+  // Three.js Matrix4.set is row-major; the columns are exactly Xp, Yp, Zp.
+  M.set(
+    R[0][0], R[0][1], R[0][2], 0,
+    R[1][0], R[1][1], R[1][2], 0,
+    R[2][0], R[2][1], R[2][2], 0,
+    0,       0,       0,       1
+  );
+  return { R, M };
+}
+
+function updateEFGVisualization() {
+  const { R, M } = rotMatrix4FromEulerZYZ(
+    d2r(state.alpha), d2r(state.beta), d2r(state.gamma)
+  );
+  // Glyph: rotate to R, then scale by |V_PAS|. Quadrupolar PAS values:
+  //   V_Zp = +1, V_Yp = -(1+η)/2, V_Xp = -(1-η)/2
+  // Use absolute values, with a floor so it never collapses to a sliver.
+  const sZ = 1.0;
+  const sY = Math.max(0.06, (1 + state.eta) / 2);
+  const sX = Math.max(0.06, (1 - state.eta) / 2);
+  glyph.quaternion.setFromRotationMatrix(M);
+  glyph.scale.set(sX, sY, sZ);
+  glyph.visible = state.showGlyph;
+
+  // Triads: each arrow is a Group whose initial orientation is +Y.
+  // Compose: first the +Y → +X (or +Y, +Z) reorientation, then R.
+  function setTriadArrow(arrow, axisIdx) {
+    // Direction vector = column axisIdx of R.
+    const v = new THREE.Vector3(R[0][axisIdx], R[1][axisIdx], R[2][axisIdx]);
+    arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v);
+  }
+  setTriadArrow(triadXp, 0);
+  setTriadArrow(triadYp, 1);
+  setTriadArrow(triadZp, 2);
+
+  // Cache label anchor points.
+  triadXpEnd.set(R[0][0], R[1][0], R[2][0]).multiplyScalar(0.95);
+  triadYpEnd.set(R[0][1], R[1][1], R[2][1]).multiplyScalar(0.95);
+  triadZpEnd.set(R[0][2], R[1][2], R[2][2]).multiplyScalar(1.10);
+
+  // Selected-orientation marker — place at Zp on the unit sphere.
+  selectedMarker.position.set(R[0][2], R[1][2], R[2][2]);
+  selectedMarker.visible = state.showSelected;
+}
+
+function updateRingVisualization() {
+  // Visualize the orientation locus traced by sweeping the relevant
+  // angle.  We draw the locus of Zp (the dominant EFG axis) on the
+  // unit sphere — this is what the spectrum overlay corresponds to.
+  if (state.mode === 'alphaRing' || state.mode === 'gammaRing') {
+    const N = 180;
+    const positions = new Float32Array(N * 3);
+    const beta = d2r(state.beta);
+    const gamma = d2r(state.gamma);
+    const alpha = d2r(state.alpha);
+    if (state.mode === 'alphaRing') {
+      // Sweep α ∈ [0, 2π): Zp = (cos α sin β, sin α sin β, cos β).
+      // This is a circle of constant β around B0 — frequency-degenerate.
+      for (let i = 0; i < N; i++) {
+        const a = 2 * Math.PI * i / N;
+        positions[3*i+0] = Math.cos(a) * Math.sin(beta);
+        positions[3*i+1] = Math.sin(a) * Math.sin(beta);
+        positions[3*i+2] = Math.cos(beta);
+      }
+    } else {
+      // γ-ring: γ rotates the EFG x/y axes around Zp. Zp itself moves
+      // through R(α, β, γ) — but more pedagogically we show the locus
+      // of Xp (rotated by γ about Zp). For the ring of Zp positions
+      // it's a single point; instead we draw the Xp-circle.
+      // Locus of Xp as γ varies = circle of radius 1 around Zp at the
+      // "equator" of the EFG frame.
+      // Build an orthonormal frame with Zp; then sweep angle γ to get
+      // Xp(γ) = cos(γ)·e1 + sin(γ)·e2 in lab coords.
+      const Rfix = eulerZYZ(alpha, beta, 0);
+      const zpx = Rfix[0][2], zpy = Rfix[1][2], zpz = Rfix[2][2];
+      // e1, e2 perpendicular to Zp:
+      const e1x = Rfix[0][0], e1y = Rfix[1][0], e1z = Rfix[2][0];
+      const e2x = Rfix[0][1], e2y = Rfix[1][1], e2z = Rfix[2][1];
+      void zpx; void zpy; void zpz;
+      for (let i = 0; i < N; i++) {
+        const g = 2 * Math.PI * i / N;
+        positions[3*i+0] = Math.cos(g) * e1x + Math.sin(g) * e2x;
+        positions[3*i+1] = Math.cos(g) * e1y + Math.sin(g) * e2y;
+        positions[3*i+2] = Math.cos(g) * e1z + Math.sin(g) * e2z;
+      }
+    }
+    ringGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    ringGeom.computeBoundingSphere();
+    ringLine.visible = true;
+  } else {
+    ringLine.visible = false;
+  }
+}
+
+// Map a frequency to a color via a viridis-ish ramp.
+const VIRIDIS = [
+  [68, 1, 84],     [72, 40, 120], [62, 74, 137], [49, 104, 142],
+  [38, 130, 142],  [31, 158, 137], [53, 183, 121], [109, 205, 89],
+  [180, 222, 44],  [253, 231, 37]
+];
+function viridisRGB(t) {
+  t = Math.min(1, Math.max(0, t));
+  const k = t * (VIRIDIS.length - 1);
+  const i = Math.floor(k);
+  const j = Math.min(VIRIDIS.length - 1, i + 1);
+  const f = k - i;
+  const a = VIRIDIS[i], b = VIRIDIS[j];
+  return [
+    (a[0] + (b[0] - a[0]) * f) / 255,
+    (a[1] + (b[1] - a[1]) * f) / 255,
+    (a[2] + (b[2] - a[2]) * f) / 255,
+  ];
+}
+
+function updatePowderCloud() {
+  const orient = state.powderOrientations;
+  const freqs  = state.powderFreqs;
+  if (!orient || !freqs) return;
+
+  const N = orient.count;
+  const positions = new Float32Array(N * 3);
+  const colors    = new Float32Array(N * 3);
+
+  // Find frequency range for color mapping (95th-percentile clip to
+  // avoid one outlier dominating the colormap).
+  let fmin = Infinity, fmax = -Infinity;
+  for (let i = 0; i < N; i++) {
+    const f = freqs[i];
+    if (f < fmin) fmin = f;
+    if (f > fmax) fmax = f;
+  }
+  const span = Math.max(fmax - fmin, 1);
+
+  for (let i = 0; i < N; i++) {
+    const beta  = orient.beta[i];
+    const gamma = orient.gamma[i];
+    // Visualize Zp = (cos γ sin β, sin γ sin β, cos β). (α=0 in powder.)
+    positions[3*i+0] = Math.cos(gamma) * Math.sin(beta);
+    positions[3*i+1] = Math.sin(gamma) * Math.sin(beta);
+    positions[3*i+2] = Math.cos(beta);
+    if (state.colorByFreq) {
+      const t = (freqs[i] - fmin) / span;
+      const c = viridisRGB(t);
+      colors[3*i+0] = c[0];
+      colors[3*i+1] = c[1];
+      colors[3*i+2] = c[2];
+    } else {
+      colors[3*i+0] = POWDER_COLOR_FLAT.r;
+      colors[3*i+1] = POWDER_COLOR_FLAT.g;
+      colors[3*i+2] = POWDER_COLOR_FLAT.b;
+    }
+  }
+  powderGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  powderGeom.setAttribute('color',    new THREE.BufferAttribute(colors, 3));
+  powderGeom.computeBoundingSphere();
+}
+
+function updateStepRingVisualization() {
+  // Highlight the current β-slice in accumulate mode.
+  if (state.mode !== 'accumulate' || !state.powderOrientations || state.accumStep === 0) {
+    stepRingLine.visible = false;
+    return;
+  }
+  const orient = state.powderOrientations;
+  const i = state.accumStep - 1;
+  const beta = orient.beta[i * orient.nGamma];
+  const N = orient.nGamma;
+  const positions = new Float32Array(N * 3);
+  for (let j = 0; j < N; j++) {
+    const g = orient.gamma[i * orient.nGamma + j];
+    positions[3*j+0] = Math.cos(g) * Math.sin(beta);
+    positions[3*j+1] = Math.sin(g) * Math.sin(beta);
+    positions[3*j+2] = Math.cos(beta);
+  }
+  stepRingGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  stepRingGeom.computeBoundingSphere();
+  stepRingLine.visible = true;
+}
+
+/* ================================================================
+   11. Interactivity (raycasting on powder cloud + click-to-set)
+   ================================================================ */
+
+const raycaster = new THREE.Raycaster();
+raycaster.params.Points.threshold = 0.025;
+const mouseNDC = new THREE.Vector2();
+let hoveredPowderIdx = -1;
+
+function onPointerMove(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouseNDC.x = ((e.clientX - rect.left) / rect.width)  * 2 - 1;
+  mouseNDC.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hits = raycaster.intersectObject(powderPoints, false);
+  if (hits.length > 0 && state.powderOrientations) {
+    hoveredPowderIdx = hits[0].index;
+    const orient = state.powderOrientations;
+    const beta  = orient.beta[hoveredPowderIdx];
+    const gamma = orient.gamma[hoveredPowderIdx];
+    const f     = state.powderFreqs[hoveredPowderIdx];
+    tooltipEl.style.display = 'block';
+    tooltipEl.style.left = (e.clientX - rect.left) + 'px';
+    tooltipEl.style.top  = (e.clientY - rect.top)  + 'px';
+    tooltipEl.innerHTML =
+      `β = ${r2d(beta).toFixed(1)}°<br>γ = ${r2d(gamma).toFixed(1)}°<br>` +
+      `Δν = ${(f / 1000).toFixed(2)} kHz`;
+  } else {
+    hoveredPowderIdx = -1;
+    tooltipEl.style.display = 'none';
+  }
+}
+threeCanvas.addEventListener('pointermove', onPointerMove);
+threeCanvas.addEventListener('pointerleave', () => {
+  hoveredPowderIdx = -1;
+  tooltipEl.style.display = 'none';
+});
+
+threeCanvas.addEventListener('click', (e) => {
+  if (hoveredPowderIdx >= 0 && state.powderOrientations) {
+    const orient = state.powderOrientations;
+    const beta  = orient.beta[hoveredPowderIdx];
+    const gamma = orient.gamma[hoveredPowderIdx];
+    setSlider('alpha', 0);
+    setSlider('beta',  Math.round(r2d(beta)));
+    setSlider('gamma', Math.round(r2d(gamma)));
+    state.alpha = 0; state.beta = r2d(beta); state.gamma = r2d(gamma);
+    state.dirtySingle = true; state.dirtyGlyph = true;
+    if (state.mode === 'alphaRing' || state.mode === 'gammaRing') state.dirtyRing = true;
+  }
+});
+
+/* ================================================================
+   12. UI wiring
+   ================================================================ */
+
+const UI = {
+  cq:   document.getElementById('cq'),
+  eta:  document.getElementById('eta'),
+  nu0:  document.getElementById('nu0'),
+  spinI:    document.getElementById('spinI'),
+  lb:       document.getElementById('lb'),
+  quality:  document.getElementById('quality'),
+  alpha:    document.getElementById('alpha'),
+  beta:     document.getElementById('beta'),
+  gamma:    document.getElementById('gamma'),
+  showPowder:    document.getElementById('showPowder'),
+  showSelected:  document.getElementById('showSelected'),
+  showRing:      document.getElementById('showRing'),
+  reverseAxis:   document.getElementById('reverseAxis'),
+  colorByFreq:   document.getElementById('colorByFreq'),
+  showGlyph:     document.getElementById('showGlyph'),
+  playBtn:  document.getElementById('play-btn'),
+  resetBtn: document.getElementById('reset-btn'),
+};
+
+function setSlider(name, value) {
+  const el = UI[name];
+  if (!el) return;
+  el.value = String(value);
+  const lbl = document.getElementById(name + '-val');
+  if (lbl) lbl.textContent = formatVal(name, value);
+}
+
+function formatVal(name, v) {
+  if (name === 'cq')   return Number(v).toFixed(2);
+  if (name === 'eta')  return Number(v).toFixed(2);
+  if (name === 'nu0')  return Number(v).toFixed(0);
+  if (name === 'lb')   return Number(v).toFixed(1);
+  if (name === 'alpha' || name === 'beta' || name === 'gamma') return Number(v).toFixed(0);
+  return String(v);
+}
+
+function bindRange(id, key, opts = {}) {
+  UI[id].addEventListener('input', () => {
+    const raw = parseFloat(UI[id].value);
+    state[key] = raw;
+    setSlider(id, raw);
+    if (opts.dirtyPowder)  state.dirtyPowder  = true;
+    if (opts.dirtySingle)  state.dirtySingle  = true;
+    if (opts.dirtyRing)    state.dirtyRing    = true;
+    if (opts.dirtyGlyph)   state.dirtyGlyph   = true;
+    state.dirtySpectrum = true;
+    updateInfoText();
+  });
+}
+
+bindRange('cq',  'Cq',  { dirtyPowder: true, dirtySingle: true, dirtyRing: true });
+bindRange('eta', 'eta', { dirtyPowder: true, dirtySingle: true, dirtyRing: true, dirtyGlyph: true });
+bindRange('nu0', 'nu0', { dirtyPowder: true, dirtySingle: true, dirtyRing: true });
+bindRange('lb',  'broadening', { dirtyPowder: true, dirtyRing: true });
+bindRange('alpha', 'alpha', { dirtySingle: true, dirtyGlyph: true, dirtyRing: true });
+bindRange('beta',  'beta',  { dirtySingle: true, dirtyGlyph: true, dirtyRing: true });
+bindRange('gamma', 'gamma', { dirtySingle: true, dirtyGlyph: true, dirtyRing: true });
+
+UI.spinI.addEventListener('change', () => {
+  state.spinI = parseFloat(UI.spinI.value);
+  state.dirtyPowder = true; state.dirtySingle = true; state.dirtyRing = true;
+  state.dirtySpectrum = true;
+  updateInfoText();
+});
+UI.quality.addEventListener('change', () => {
+  state.quality = parseInt(UI.quality.value, 10);
+  state.dirtyPowder = true; state.dirtySpectrum = true;
+});
+
+['showPowder','showSelected','showRing','reverseAxis','colorByFreq','showGlyph'].forEach(k => {
+  UI[k].addEventListener('change', () => {
+    state[k] = UI[k].checked;
+    state.dirtySpectrum = true;
+    if (k === 'colorByFreq') updatePowderCloud();
+    if (k === 'showGlyph')   glyph.visible = state.showGlyph;
+    if (k === 'showSelected') selectedMarker.visible = state.showSelected;
+  });
+});
+
+document.querySelectorAll('input[name="mode"]').forEach(r => {
+  r.addEventListener('change', () => {
+    state.mode = r.value;
+    state.playing = false;
+    UI.playBtn.textContent = '▶ Play';
+    state.dirtyRing = true;
+    if (state.mode === 'accumulate') {
+      resetAccumulator();
+      state.dirtySpectrum = true;
+    }
+    updateInfoText();
+  });
+});
+
+UI.playBtn.addEventListener('click', () => {
+  state.playing = !state.playing;
+  UI.playBtn.textContent = state.playing ? '⏸ Pause' : '▶ Play';
+  if (state.playing && state.mode === 'accumulate' &&
+      state.accumStep >= state.accumNSteps) {
+    resetAccumulator();
+  }
+});
+
+UI.resetBtn.addEventListener('click', () => {
+  state.playing = false;
+  UI.playBtn.textContent = '▶ Play';
+  Object.assign(state, {
+    Cq: DEFAULTS.Cq, eta: DEFAULTS.eta, nu0: DEFAULTS.nu0, spinI: DEFAULTS.spinI,
+    broadening: DEFAULTS.broadening, quality: DEFAULTS.quality,
+    alpha: DEFAULTS.alpha, beta: DEFAULTS.beta, gamma: DEFAULTS.gamma,
+    mode: DEFAULTS.mode,
+  });
+  setSlider('cq', state.Cq);
+  setSlider('eta', state.eta);
+  setSlider('nu0', state.nu0);
+  setSlider('lb', state.broadening);
+  setSlider('alpha', state.alpha);
+  setSlider('beta', state.beta);
+  setSlider('gamma', state.gamma);
+  UI.spinI.value = String(state.spinI);
+  UI.quality.value = String(state.quality);
+  document.querySelector(`input[name="mode"][value="${state.mode}"]`).checked = true;
+  resetAccumulator();
+  state.dirtyPowder = true; state.dirtySingle = true; state.dirtyRing = true;
+  state.dirtyGlyph = true; state.dirtySpectrum = true;
+  updateInfoText();
+});
+
+/* ---- Education / mode-aware info text ---- */
+
+function updateInfoText() {
+  const i = document.getElementById('info');
+  const desc = {
+    single: `<span class="mode-title">Single orientation</span>
+      One crystallite with EFG axes oriented by α, β, γ. Drag the
+      Euler sliders — the red line in the spectrum is the resonance
+      this single orientation contributes to the powder pattern.`,
+    alphaRing: `<span class="mode-title">α-ring · cylindrical degeneracy</span>
+      Sweeping α rotates the crystallite around B<sub>0</sub>.  Because
+      the lab frame is cylindrically symmetric about B<sub>0</sub>, the
+      ring is <b>frequency-degenerate</b> — many orientations fall on
+      the same line. The orange overlay collapses to one line.`,
+    gammaRing: `<span class="mode-title">γ-ring · η-driven spread</span>
+      Sweeping γ rotates the EFG X/Y axes around Z<sub>p</sub>. For
+      η = 0 it does nothing (axially symmetric tensor); for η &gt; 0
+      it produces a spread of frequencies — the orange overlay shows
+      that family of crystallites.`,
+    betaSweep: `<span class="mode-title">β-sweep · animation</span>
+      Animating β tilts Z<sub>p</sub> away from B<sub>0</sub> from 0°
+      (parallel) to 180°. Watch the red line move through the spectrum
+      to see how β controls the dominant frequency.`,
+    powder: `<span class="mode-title">Full powder pattern</span>
+      The gray curve is the sum over all crystallite orientations,
+      sampled with u = cos(β) uniform and γ uniform — a uniform
+      orientational measure.`,
+    accumulate: `<span class="mode-title">Accumulate rings → powder</span>
+      Each step adds one γ-ring at a fixed β to a running histogram
+      (blue overlay). Press Play to watch the powder pattern emerge
+      one orientation family at a time.`,
+  }[state.mode];
+  i.innerHTML = `
+    <div>${desc}</div>
+    <hr style="border:none;border-top:1px solid #243040;margin:8px 0">
+    <div style="font-size:11.5px">
+      <b>Powder pattern</b> = distribution of resonance frequencies from
+      many crystallites.<br>
+      <b>β</b> tilts Z<sub>p</sub> relative to B<sub>0</sub>.
+      <b>γ</b> matters when η &gt; 0.
+      <b>α</b> is degenerate by cylindrical symmetry.<br>
+      <b>2nd-order width ∝ C<sub>q</sub>² / ν<sub>0</sub></b>:
+      bigger C<sub>q</sub> ⇒ wider; bigger ν<sub>0</sub> ⇒ narrower.
+      <b>η</b> changes shape and singularity positions.
+    </div>`;
+}
+
+/* ================================================================
+   13. Animation loop
+   ================================================================ */
+
+let lastTime = performance.now();
+let animPhase = 0;     // 0..1 progress within the active animated quantity
+
+function animate(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  controls.update();
+
+  // Drive animated quantities for the active mode.
+  if (state.playing) {
+    if (state.mode === 'betaSweep') {
+      animPhase = (animPhase + dt * 0.18) % 1;
+      const newBeta = animPhase * 180;
+      state.beta = newBeta;
+      setSlider('beta', Math.round(newBeta));
+      state.dirtySingle = true;
+      state.dirtyGlyph = true;
+    } else if (state.mode === 'alphaRing') {
+      animPhase = (animPhase + dt * 0.25) % 1;
+      const newAlpha = animPhase * 360;
+      state.alpha = newAlpha;
+      setSlider('alpha', Math.round(newAlpha));
+      state.dirtyGlyph = true;
+    } else if (state.mode === 'gammaRing') {
+      animPhase = (animPhase + dt * 0.25) % 1;
+      const newGamma = animPhase * 360;
+      state.gamma = newGamma;
+      setSlider('gamma', Math.round(newGamma));
+      state.dirtySingle = true;
+      state.dirtyGlyph = true;
+    } else if (state.mode === 'accumulate') {
+      // Accumulate at ~6 steps/sec
+      animAccumTimer += dt;
+      while (animAccumTimer > 0.16) {
+        animAccumTimer -= 0.16;
+        const advanced = accumulateOneStep();
+        if (!advanced) {
+          state.playing = false;
+          UI.playBtn.textContent = '▶ Play';
+          break;
+        }
+        state.dirtySpectrum = true;
+        updateStepRingVisualization();
+      }
+    }
+  }
+
+  // Consume dirty flags.
+  if (state.dirtyPowder) {
+    recomputePowder();
+    updatePowderCloud();
+    state.dirtyPowder = false;
+    state.dirtySpectrum = true;
+  }
+  if (state.dirtySingle) {
+    recomputeSingle();
+    state.dirtySingle = false;
+    state.dirtySpectrum = true;
+  }
+  if (state.dirtyRing) {
+    recomputeRing();
+    updateRingVisualization();
+    state.dirtyRing = false;
+    state.dirtySpectrum = true;
+  }
+  if (state.dirtyGlyph) {
+    updateEFGVisualization();
+    state.dirtyGlyph = false;
+  }
+
+  if (state.dirtySpectrum) {
+    drawSpectrum();
+    state.dirtySpectrum = false;
+  }
+
+  renderer.render(scene, camera);
+  updateLabels();
+  requestAnimationFrame(animate);
+}
+let animAccumTimer = 0;
+
+/* ---- Three resize ---- */
+function resizeThree() {
+  const rect = threeHost.getBoundingClientRect();
+  const w = Math.max(2, Math.floor(rect.width));
+  const h = Math.max(2, Math.floor(rect.height));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+const ro = new ResizeObserver(() => { resizeThree(); resizeSpectrum(); });
+ro.observe(threeHost);
+ro.observe(specCanvas.parentElement);
+window.addEventListener('resize', () => { resizeThree(); resizeSpectrum(); });
+
+/* ================================================================
+   14. Validation panel
+   ================================================================ */
+
+function widthOfFreqs(freqs) {
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < freqs.length; i++) {
+    if (freqs[i] < mn) mn = freqs[i];
+    if (freqs[i] > mx) mx = freqs[i];
+  }
+  return mx - mn;
+}
+
+function runValidation() {
+  const out = document.getElementById('validation');
+  const checks = [];
+  const Iobj32 = buildSpinMatrices(1.5);
+  const nu0Hz  = 100e6;
+  const Cq1    = 3e6;
+
+  // 1. η=0: γ does not affect Δν.
+  {
+    const R0 = eulerZYZ(0, d2r(40), d2r(0));
+    const R1 = eulerZYZ(0, d2r(40), d2r(85));
+    const f0 = centralTransitionShiftHz(Iobj32, Cq1, 0, nu0Hz, R0);
+    const f1 = centralTransitionShiftHz(Iobj32, Cq1, 0, nu0Hz, R1);
+    const ok = Math.abs(f1 - f0) < 1; // Hz
+    checks.push({ ok, label: `η=0: γ-independent (|Δ|=${Math.abs(f1-f0).toExponential(1)} Hz)` });
+  }
+  // 2. η=0: α does not affect Δν.
+  {
+    const R0 = eulerZYZ(d2r(0),  d2r(60), d2r(20));
+    const R1 = eulerZYZ(d2r(73), d2r(60), d2r(20));
+    const f0 = centralTransitionShiftHz(Iobj32, Cq1, 0, nu0Hz, R0);
+    const f1 = centralTransitionShiftHz(Iobj32, Cq1, 0, nu0Hz, R1);
+    const ok = Math.abs(f1 - f0) < 1;
+    checks.push({ ok, label: `η=0: α-independent (|Δ|=${Math.abs(f1-f0).toExponential(1)} Hz)` });
+  }
+  // (also α-independence holds for any η, since H0 has cylindrical
+  //  symmetry around B0 — verify with η=0.5)
+  {
+    const R0 = eulerZYZ(d2r(10), d2r(60), d2r(20));
+    const R1 = eulerZYZ(d2r(155), d2r(60), d2r(20));
+    const f0 = centralTransitionShiftHz(Iobj32, Cq1, 0.5, nu0Hz, R0);
+    const f1 = centralTransitionShiftHz(Iobj32, Cq1, 0.5, nu0Hz, R1);
+    const ok = Math.abs(f1 - f0) < 1;
+    checks.push({ ok, label: `α-independent for any η (|Δ|=${Math.abs(f1-f0).toExponential(1)} Hz)` });
+  }
+  // 3. Width scales as Cq².
+  {
+    const orient = generatePowderOrientations(40, 80);
+    const w1 = widthOfFreqs(
+      computeFreqsForOrientations(Iobj32, 3e6, 0.4, nu0Hz, orient.beta, orient.gamma).freqs);
+    const w2 = widthOfFreqs(
+      computeFreqsForOrientations(Iobj32, 6e6, 0.4, nu0Hz, orient.beta, orient.gamma).freqs);
+    const ratio = w2 / w1;
+    const ok = ratio > 3.8 && ratio < 4.2;
+    checks.push({ ok, label: `Cq×2 ⇒ width×4 (got ×${ratio.toFixed(2)})` });
+  }
+  // 4. Width scales as 1/ν0.
+  {
+    const orient = generatePowderOrientations(40, 80);
+    const w1 = widthOfFreqs(
+      computeFreqsForOrientations(Iobj32, Cq1, 0.4, 100e6, orient.beta, orient.gamma).freqs);
+    const w2 = widthOfFreqs(
+      computeFreqsForOrientations(Iobj32, Cq1, 0.4, 200e6, orient.beta, orient.gamma).freqs);
+    const ratio = w2 / w1;
+    const ok = ratio > 0.475 && ratio < 0.525;
+    checks.push({ ok, label: `ν0×2 ⇒ width×½ (got ×${ratio.toFixed(3)})` });
+  }
+  // 5. First-order CT shift ≈ 0 for half-integer spins.
+  {
+    const Iobjs = [1.5, 2.5, 3.5, 4.5];
+    let maxAbs = 0;
+    for (const I of Iobjs) {
+      const Iobj = buildSpinMatrices(I);
+      const R = eulerZYZ(d2r(33), d2r(72), d2r(118));
+      const H = quadrupolarHamiltonian(Iobj, Cq1, 0.4, R);
+      const N = Iobj.N;
+      const kP = Math.round(I - 0.5), kM = Math.round(I + 0.5);
+      const e1Plus  = H[2 * (kP * N + kP)];
+      const e1Minus = H[2 * (kM * N + kM)];
+      maxAbs = Math.max(maxAbs, Math.abs(e1Minus - e1Plus));
+    }
+    const ok = maxAbs < 1; // Hz
+    checks.push({ ok, label: `First-order CT shift = 0 (max |Δ|=${maxAbs.toExponential(1)} Hz)` });
+  }
+
+  out.innerHTML = checks.map(c =>
+    `<div class="check ${c.ok ? 'pass' : 'fail'}">
+       <span class="marker">${c.ok ? '✓' : '✗'}</span><span>${c.label}</span>
+     </div>`
+  ).join('');
+}
+
+/* ================================================================
+   Boot
+   ================================================================ */
+
+resizeThree();
+resizeSpectrum();
+updateInfoText();
+runValidation();
+requestAnimationFrame(animate);
+
+</script>
+
+</body>
+</html>
